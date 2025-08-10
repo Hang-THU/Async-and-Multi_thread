@@ -32,6 +32,30 @@ public class Database
 
         // TODO: 使用 lock 语句保证线程安全
         // 提示：在 lock 块中查找书籍并更新库存，若库存不足则输出提示
+        lock (_lock)
+        {
+            // 查找匹配的书籍
+            Book book = _books.Find(b => b.Title == title);
+            
+            if (book != null)
+            {
+                // 检查库存是否足够
+                if (book.Inventory >= quantity)
+                {
+                    book.Inventory -= quantity; // 更新库存
+                    Console.WriteLine($"成功购买 {quantity} 本《{title}》");
+                }
+                else
+                {
+                    // 库存不足时输出提示
+                    Console.WriteLine($"《{title}》库存不足，需要 {quantity} 本，但只有 {book.Inventory} 本");
+                }
+            }
+            else
+            {
+                Console.WriteLine($"找不到书籍: {title}");
+            }
+        }
     }
 }
 
@@ -42,6 +66,8 @@ public class BookStore
     // TODO: 实现异步购书方法CheckoutAsync，调用 UpdateInventoryAsync
     public async Task CheckoutAsync(string bookTitle, int quantity)
     {
+        Console.WriteLine($"尝试购买 {quantity} 本《{bookTitle}》...");
+        await _db.UpdateInventoryAsync(bookTitle, quantity);       
     }
 
     public async Task SimulateMultipleUsers()
@@ -59,9 +85,14 @@ public class BookStore
         // 提示：创建多个 Task 调用 CheckoutAsync，并传入不同书名和数量
         var tasks = new List<Task>
         {
-            
+            CheckoutAsync("C#入门", 2),  // 用户1
+            CheckoutAsync("C#入门", 3),  // 用户2
+            CheckoutAsync("异步编程", 1), // 用户3
+            CheckoutAsync("异步编程", 2), // 用户4
+            CheckoutAsync("异步编程", 3)  // 用户5
         };
 
+        await Task.WhenAll(tasks); // 等待所有购书任务完成
 
         Console.WriteLine("\n购买后库存：");
         books = await _db.GetBooksAsync();
